@@ -1,71 +1,50 @@
-import { checkForTrees, findSquareBoundaries, parseMap } from "./part-1.js"
+import { checkForTrees, parseMap } from "./part-1.js"
 
-const findGridGap = (firstCorner, secondCorner) => {
-    const rowGap = firstCorner.rowIndex - secondCorner.rowIndex;
-    const columnGap = firstCorner.columnIndex - secondCorner.columnIndex;
+const checkForRightAngle = ({ firstCorner, secondCorner, thirdCorner }) => {
+    const angle1 = Math.atan2(firstCorner.rowIndex - secondCorner.rowIndex, firstCorner.columnIndex - secondCorner.columnIndex);
+    const angle2 = Math.atan2(thirdCorner.rowIndex - secondCorner.rowIndex, thirdCorner.columnIndex - secondCorner.columnIndex);
 
-    return {
-        rowGap,
-        columnGap
-    }
+    let angle = Math.abs(angle1 - angle2) * (180 / Math.PI);
+    angle = angle > 180 ? 360 - angle : angle;
+
+    return angle === 90;
 }
 
-const checkForSameSide = (thirdCorner, fourthCorner, gridGap) => {
-    const secondSideGridGap = findGridGap(thirdCorner, fourthCorner);
+const findRightAngledCorner = (corner1, corner2, currentIndex, offsets) => {
+    const remainingOffsets = offsets.slice(currentIndex)
 
-    return gridGap.columnGap === secondSideGridGap.columnGap && gridGap.rowGap === secondSideGridGap.rowGap;
-}
+    const thirdCorner = remainingOffsets.find((thirdCorner) => {
+        return checkForRightAngle({ firstCorner: corner1, secondCorner: corner2, thirdCorner })
+    })
 
-
-const compareSides = (distBetweenSides, firstSideGridGap) => Math.abs(distBetweenSides.columnGap) === Math.abs(firstSideGridGap.rowGap) && Math.abs(distBetweenSides.rowGap) === Math.abs(firstSideGridGap.columnGap)
-
-const arrangeCorners = (corners) => {
-
-}
-
-const checkForRightAngle = (corners) => {
-    const arrangedCorners = arrangeCorners()
+    return thirdCorner;
 }
 
 const findRotatedSquareBoundaries = (map) => {
     const treeOffsets = checkForTrees(map);
     let count = 0;
 
-    treeOffsets.forEach((firstCorner, firstIndex) => {
-        treeOffsets.forEach((secondCorner, secondIndex) => {
-            if (secondIndex > firstIndex) {
-                const firstSideGridGap = findGridGap(firstCorner, secondCorner);
+    treeOffsets.forEach((firstCorner, currentIndex) => {
+        const secondCorner = treeOffsets[currentIndex + 1];
 
-                treeOffsets.forEach((thirdCorner, thirdIndex) => {
-                    if (thirdIndex > secondIndex) {
-                        treeOffsets.forEach((fourthCorner, fourthIndex) => {
-                            if (fourthIndex > thirdIndex) {
-                                const isSameSidePresent = checkForSameSide(thirdCorner, fourthCorner, firstSideGridGap);
+        const corners = [firstCorner, secondCorner];
 
-                                if (isSameSidePresent && ((Math.abs(secondCorner.rowIndex - fourthCorner.rowIndex) > 1 || Math.abs(secondCorner.rowIndex - thirdCorner.rowIndex) > 1) && (Math.abs(firstCorner.rowIndex - fourthCorner.rowIndex) > 1 || Math.abs(firstCorner.rowIndex - thirdCorner.rowIndex) > 1))) {
+        const thirdCorner = findRightAngledCorner(firstCorner, secondCorner, currentIndex + 2, treeOffsets);
+        corners.push(thirdCorner);
 
-                                    console.log(firstCorner, secondCorner);
-                                    console.log(fourthCorner, thirdCorner);
+        if (!thirdCorner) return;
 
-                                    const distBetweenSides = findGridGap(firstCorner, thirdCorner);
+        const fourthCorner = findRightAngledCorner(secondCorner, thirdCorner, 0, treeOffsets);
 
-                                    if (compareSides(distBetweenSides, firstSideGridGap) && checkForRightAngle([firstCorner, secondCorner, thirdCorner, fourthCorner])) {
-                                        console.log(true);
-                                        count++;
-                                    }
+        if (checkForRightAngle({ firstCorner: thirdCorner, secondCorner: fourthCorner, thirdCorner: firstCorner })) {
+            corners.push(fourthCorner);
+        }
 
-                                }
-                            }
-
-                        })
-                    }
-                })
-            }
-
-        })
+        console.log(corners);
+        count = corners.length === 4 ? count + 1 : count;
     })
 
-    return count;
+    return count
 }
 
 const main = (rawPuzzleMap) => {
@@ -77,12 +56,21 @@ const main = (rawPuzzleMap) => {
 
 const result = main(
     `
-#.###
-.##.#
-##.##
-.#.#.
-.##.#`
+#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#`
 );
+
+// . # . . .
+// . . . . #
+// . . . . .
+// # . . . .
+// . . . # .
+
 
 // # . . . .
 // . . # . .
