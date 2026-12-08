@@ -13,7 +13,7 @@ export const checkForTrees = (map) => {
     return treeOffsets
 }
 
-export const findDistance = (firstOffset, secondOffset) => Math.sqrt(((secondOffset.columnIndex - firstOffset.columnIndex) ** 2) - ((secondOffset.rowIndex - firstOffset.rowIndex) ** 2));
+export const findDistance = (firstOffset, secondOffset) => Math.sqrt(((secondOffset.columnIndex - firstOffset.columnIndex) ** 2) + ((secondOffset.rowIndex - firstOffset.rowIndex) ** 2));
 
 const checkForNextCorner = (sideLength, refOffset, treeOffsets) => {
     const nextOffset = { rowIndex: refOffset.rowIndex + sideLength, columnIndex: refOffset.columnIndex };

@@ -1,6 +1,10 @@
-import { checkForTrees, parseMap } from "./part-1.js"
+import { checkForTrees, findDistance, parseMap } from "./part-1.js"
 
 const checkForRightAngle = ({ firstCorner, secondCorner, thirdCorner }) => {
+
+    // console.log(firstCorner, secondCorner, thirdCorner);
+
+
     const angle1 = Math.atan2(firstCorner.rowIndex - secondCorner.rowIndex, firstCorner.columnIndex - secondCorner.columnIndex);
     const angle2 = Math.atan2(thirdCorner.rowIndex - secondCorner.rowIndex, thirdCorner.columnIndex - secondCorner.columnIndex);
 
@@ -20,31 +24,83 @@ const findRightAngledCorner = (corner1, corner2, currentIndex, offsets) => {
     return thirdCorner;
 }
 
-const findRotatedSquareBoundaries = (map) => {
-    const treeOffsets = checkForTrees(map);
-    let count = 0;
+const isLastTree = (corner, offsets) => {
+    const index = offsets.findIndex((offset) => offset.rowIndex === corner.rowIndex && offset.columnIndex === corner.columnIndex);
+    return index === offsets.length - 1;
+}
 
-    treeOffsets.forEach((firstCorner, currentIndex) => {
-        const secondCorner = treeOffsets[currentIndex + 1];
+const checkForSidesEquality = (corners) => {
+    const distance = findDistance(corners[0], corners[1]);
+    let isEqual = false;
 
-        const corners = [firstCorner, secondCorner];
+    corners.forEach((corner, index) => {
+        if (index > 0) {
+            if (index === corners.length - 1) {
+                const refDist = findDistance(corner, corners[0]);
 
-        const thirdCorner = findRightAngledCorner(firstCorner, secondCorner, currentIndex + 2, treeOffsets);
-        corners.push(thirdCorner);
+                isEqual = distance === refDist;
+                return;
+            }
 
-        if (!thirdCorner) return;
+            const refDist = findDistance(corner, corners[index + 1]);
 
-        const fourthCorner = findRightAngledCorner(secondCorner, thirdCorner, 0, treeOffsets);
-
-        if (checkForRightAngle({ firstCorner: thirdCorner, secondCorner: fourthCorner, thirdCorner: firstCorner })) {
-            corners.push(fourthCorner);
+            isEqual = distance === refDist
         }
-
-        console.log(corners);
-        count = corners.length === 4 ? count + 1 : count;
     })
 
-    return count
+    console.log(corners, isEqual);
+
+    return isEqual;
+}
+
+const isSquareCounted = (corners, squares) => {
+    return squares.some((square) => {
+        let equals = 0
+
+        square.forEach((corner) => {
+            corners.forEach((refCorner) => {
+                const isEqual = corner.columnIndex === refCorner.columnIndex && corner.rowIndex === refCorner.rowIndex;
+                equals = isEqual ? equals + 1 : equals
+            })
+        })
+
+        return equals === 4;
+    })
+}
+
+const findRotatedSquareBoundaries = (map) => {
+    const treeOffsets = checkForTrees(map);
+    const squares = [];
+
+    treeOffsets.forEach((firstCorner) => {
+
+        treeOffsets.forEach((secondCorner) => {
+            const corners = [firstCorner, secondCorner];
+
+            treeOffsets.forEach((thirdCorner) => {
+
+                treeOffsets.forEach((fourthCorner) => {
+                    if (corners.length < 4) {
+                        if (checkForRightAngle({ firstCorner, secondCorner, thirdCorner }) && checkForRightAngle({ firstCorner: secondCorner, secondCorner: thirdCorner, thirdCorner: fourthCorner }) && checkForRightAngle({ firstCorner: thirdCorner, secondCorner: fourthCorner, thirdCorner: firstCorner }) && checkForRightAngle({ firstCorner: fourthCorner, secondCorner: firstCorner, thirdCorner: secondCorner })) {
+                            corners.push(thirdCorner, fourthCorner);
+                            const isSquare = corners.length === 4 && checkForSidesEquality(corners)
+
+                            if (isSquare && isSquareCounted(corners, squares)) {
+                                return;
+                            }
+
+                            if (isSquare) {
+                                squares.push(corners);
+                            }
+                        }
+                    }
+                })
+            })
+        })
+    })
+    console.log(squares);
+
+    return squares.length
 }
 
 const main = (rawPuzzleMap) => {
@@ -57,7 +113,7 @@ const main = (rawPuzzleMap) => {
 const result = main(
     `
 #..#..#
-.......
+....... 
 .......
 #..#..#
 .......
